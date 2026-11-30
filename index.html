@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¿Y si lo escribió una IA? · Simulador de Decisión</title>
+<style>
+  :root {
+    --bg: #FBF9F5;
+    --card: #FFFFFF;
+    --ink: #2A2421;
+    --muted: #655B54;
+    --terracotta: #B85233;
+    --terracotta-dark: #963E23;
+    --terracotta-light: #F7EBE7;
+    --forest: #4F6838;
+    --forest-dark: #3B4F29;
+    --forest-light: #ECF2E6;
+    --border: #E2DBD0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 14px 48px;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+  .container { max-width: 760px; margin: 0 auto; }
+  .header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  .header-title { font-weight: 800; font-size: 17px; color: var(--ink); }
+  .header-role { font-size: 14px; color: var(--muted); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(42, 36, 33, 0.06);
+  }
+  .visual-box {
+    width: 100%;
+    background: #F3EFE6;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+  .visual-box svg { width: 100%; height: auto; display: block; }
+  .visual-box img { max-width: 100%; max-height: 380px; object-fit: contain; display: block; }
+  .content { padding: 26px 24px 30px; }
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 12px;
+  }
+  .badge-decision { background: var(--terracotta-light); color: var(--terracotta); }
+  .badge-final { background: var(--forest-light); color: var(--forest); }
+  h1, h2, h3 { margin: 0 0 12px; line-height: 1.25; }
+  .situation-text { font-size: 20px; margin: 0 0 24px; color: var(--ink); }
+  .options-list { display: flex; flex-direction: column; gap: 14px; }
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--terracotta);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 16px;
+    padding: 18px 20px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.45;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .option-btn:hover { background: var(--terracotta-dark); }
+  .option-btn:active { transform: scale(0.99); }
+  .opt-letter {
+    background: rgba(255,255,255,0.22);
+    padding: 2px 11px;
+    border-radius: 8px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .login-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    margin: 18px 0 24px;
+  }
+  .field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+  .field-input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 17px;
+    border: 1px solid #C9BFB5;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    background: #FFFFFF;
+  }
+  .submit-sheet-box {
+    background: var(--forest);
+    color: #FFFFFF;
+    border-radius: 18px;
+    padding: 22px;
+    margin: 22px 0;
+  }
+  .submit-sheet-btn {
+    width: 100%;
+    background: #FFFFFF;
+    color: var(--forest-dark);
+    border: none;
+    border-radius: 12px;
+    padding: 15px 18px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 12px;
+  }
+  .submit-sheet-btn:disabled { opacity: 0.75; cursor: default; }
+  .closing-box {
+    background: var(--forest-light);
+    border: 1px solid #C3D4B4;
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin: 20px 0;
+  }
+  .vars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin: 16px 0 24px;
+  }
+  .var-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #DFD9CE;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .bar-fill { height: 100%; background: var(--forest); border-radius: 99px; }
+  .step-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    font-size: 16px;
+  }
+  .code-box {
+    background: #2A2421;
+    color: #FFFFFF;
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 22px 0;
+  }
+  .secondary-btn {
+    background: #3E3632;
+    color: #FFFFFF;
+    border: 1px solid #594E49;
+    padding: 9px 15px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .msg-banner {
+    display: none;
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    background: var(--terracotta-light);
+    color: var(--terracotta-dark);
+  }
+  .voice-bar { display: flex; gap: 8px; margin: 0 0 16px; }
+  .voice-btn { font: inherit; font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .voice-btn:hover { background: var(--terracotta-light); border-color: var(--terracotta); }
+  .ai-notice { font-size: 13px; color: var(--muted); text-align: center; margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header-bar">
+    <div>
+      <div class="header-title" id="sim-title"></div>
+      <div class="header-role" id="sim-role"></div>
+    </div>
+    <button class="secondary-btn" onclick="restartSim()">Reiniciar</button>
+  </div>
+  <div class="card" id="sim-screen"></div>
+  <p class="ai-notice">Las imágenes de este simulador fueron generadas con inteligencia artificial.</p>
+</div>
+
+<script>
+const DATOS_SIMULADOR = {
+  "meta": {
+    "title": "¿Y si lo escribió una IA?",
+    "audience": "Docentes universitarios (capacitación docente)",
+    "objective": "Analizar cómo intervenir ante indicios de uso de IA en una entrega, sin pruebas concluyentes, equilibrando la validez de la evaluación, el debido proceso y el vínculo pedagógico.",
+    "role": "Docente a cargo de la materia",
+    "initialSituation": "Un docente corrige un trabajo práctico integrador que parece haber sido redactado con IA.",
+    "storyBrief": "Es la semana de entrega del trabajo práctico integrador. El docente corrige el de un estudiante que participó poco y escribía con dificultades, pero esta entrega es impecable y tiene citas que no puede ubicar en la bibliografía. Primero decide cómo avanzar con la sospecha: pasar el trabajo por un detector de IA o compararlo con las entregas anteriores del estudiante. Según lo que elija, se encuentra con un informe ambiguo o con diferencias de estilo y citas inexistentes, y decide cómo abordar al estudiante. Ambos caminos convergen en la decisión final: pedir una reentrega, aplicar una consecuencia formal, aprobar sin más o elevar el caso a la instancia institucional. La materia no tiene una política escrita sobre el uso de IA.",
+    "variablesBrief": "Vinculo (0 a 10, inicia en 5): confianza del estudiante en que fue escuchado y tratado con respeto. Validez (0 a 10, inicia en 5): cuánto se protege la validez de la evaluación para todo el grupo. Evidencia (si/no, inicia en no): si el docente cuenta con evidencia verificable más allá de la sospecha."
+  },
+  "requireLogin": true,
+  "sheetsWebhookUrl": "https://script.google.com/macros/s/AKfycbzoeJBxSw_4h521BC8YwFWkh4tJD3nPwdHuEfHTdRHsKaLr5bfkfnjYGL5_494ObG25NQ/exec",
+  "variables": [
+    {
+      "name": "Vinculo",
+      "description": "Cuánto confía el estudiante en que fue escuchado y tratado con respeto",
+      "type": "number",
+      "min": 0,
+      "max": 10,
+      "initial": 5
+    },
+    {
+      "name": "Validez",
+      "description": "Hasta qué punto se protege la validez de la evaluación para todo el grupo",
+      "type": "number",
+      "min": 0,
+      "max": 10,
+      "initial": 5
+    },
+    {
+      "name": "Evidencia",
+      "description": "Si el docente cuenta con evidencia verificable más allá de la sospecha o del informe de un detector",
+      "type": "boolean",
+      "initial": "no"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "N1",
+      "type": "decision",
+      "title": "Una entrega sospechosa",
+      "text": "Es la semana de entrega del trabajo práctico integrador. Corregís el de un estudiante que durante la cursada participó poco y escribía con dificultades, pero esta entrega es impecable: vocabulario sofisticado, estructura perfecta y citas genéricas que no podés ubicar en la bibliografía de la materia. Tenés que decidir cómo avanzar con la sospecha.",
+      "closingComment": "",
+      "visualType": "image",
+      "visualContent": "img/n1_sospechosa.jpg",
+      "visualPrompt": "Escritorio docente con un trabajo práctico impreso y marcas de revisión en las citas",
+      "visualAlt": "Docente pensativa en su escritorio, con una pila de trabajos corregidos y uno apartado con una nota adhesiva."
+    },
+    {
+      "id": "N2",
+      "type": "decision",
+      "title": "Informe del detector",
+      "text": "La herramienta indica un 78 % de probabilidad de que el texto haya sido generado por IA. No explica en qué se basa ese porcentaje ni señala qué fragmentos considera sospechosos. Tenés que decidir cómo abordar al estudiante.",
+      "closingComment": "",
+      "visualType": "image",
+      "visualContent": "img/n2_detector.jpg",
+      "visualPrompt": "Pantalla con el informe de un detector de IA que muestra un porcentaje sin detalle",
+      "visualAlt": "Docente mirando con duda una laptop que muestra un medidor del detector, junto a un trabajo impreso y una lupa."
+    },
+    {
+      "id": "N3",
+      "type": "decision",
+      "title": "Diferencias de estilo",
+      "text": "La comparación muestra diferencias marcadas de estilo entre este trabajo y los anteriores, y dos de las citas no figuran en las fuentes que indica el estudiante. Todavía no hablaste con él. Tenés que decidir cómo abordarlo.",
+      "closingComment": "",
+      "visualType": "image",
+      "visualContent": "img/n3_estilo.jpg",
+      "visualPrompt": "Tres trabajos del mismo estudiante sobre un escritorio, con diferencias de estilo señaladas",
+      "visualAlt": "Tres trabajos impresos alineados sobre un escritorio y una mano que sostiene una lupa sobre el último."
+    },
+    {
+      "id": "N5",
+      "type": "decision",
+      "title": "Detector y comparación",
+      "text": "El detector indica un 78 % de probabilidad de que el texto haya sido generado por IA, pero no explica en qué se basa ni señala fragmentos. La comparación con los trabajos anteriores muestra diferencias marcadas de estilo, y dos de las citas no figuran en las fuentes que indica el estudiante. Todavía no hablaste con él. Tenés que decidir cómo abordarlo.",
+      "closingComment": "",
+      "visualType": "image",
+      "visualContent": "img/n5_ambos.jpg",
+      "visualPrompt": "Escritorio docente con el informe del detector junto a tres trabajos del estudiante comparados",
+      "visualAlt": "Docente atenta entre una laptop con un medidor y tres trabajos comparados con una lupa."
+    },
+    {
+      "id": "N4",
+      "type": "decision",
+      "title": "Resolver la entrega",
+      "text": "Ya intercambiaste con el estudiante y tenés que decidir qué pasa con esta entrega. La materia no tiene una política escrita sobre el uso de IA en los trabajos.",
+      "closingComment": "",
+      "visualType": "image",
+      "visualContent": "img/n4_resolver.jpg",
+      "visualPrompt": "Docente frente a la entrega con cuatro caminos posibles",
+      "visualAlt": "Docente de pie frente a su escritorio con un calendario, una carpeta sellada, trabajos impresos y otra carpeta."
+    },
+    {
+      "id": "F1",
+      "type": "final",
+      "title": "Reentrega con criterios",
+      "text": "Acordás una nueva fecha y le explicás qué usos de IA son aceptables en el trabajo. El estudiante entrega una nueva versión y siente que se lo escuchó.",
+      "closingComment": "Atendiste la sospecha sin dar por probada una culpa que no podías demostrar, y dejaste claras las reglas. Conviene dejar por escrito la política de la cátedra sobre el uso de IA para los próximos cursos. Además, que la solución dependa del criterio de cada docente es frágil: hace falta un marco regulatorio institucional sobre el buen uso de la IA que dé criterios comunes a todas las cátedras.",
+      "visualType": "image",
+      "visualContent": "img/f1_reentrega.jpg",
+      "visualPrompt": "Resolución equilibrada con reentrega y criterios claros",
+      "visualAlt": "Docente y estudiante conversando con tranquilidad, con un calendario y una hoja con un tilde sobre la mesa."
+    },
+    {
+      "id": "F2",
+      "type": "final",
+      "title": "Vínculo dañado",
+      "text": "El caso se resuelve, pero el estudiante presenta un reclamo en la secretaría por cómo fue tratado. La relación con la cátedra queda tensa y la decisión pierde legitimidad ante el grupo.",
+      "closingComment": "La decisión de fondo pudo ser razonable, pero la forma de llegar a ella tuvo un costo. ¿Qué habría cambiado conversar con el estudiante antes de plantear la sospecha? Sin una política escrita en la cátedra, cualquier consecuencia es discutible. Y sin un marco regulatorio institucional sobre el buen uso de la IA, el estudiante puede cuestionar con fundamento criterios que nadie le había informado.",
+      "visualType": "image",
+      "visualContent": "img/f2_vinculo.jpg",
+      "visualPrompt": "Resolución con reclamo y relación tensa con la cátedra",
+      "visualAlt": "Estudiante entregando un sobre en la ventanilla de secretaría, mientras una docente observa a lo lejos en el pasillo."
+    },
+    {
+      "id": "F3",
+      "type": "final",
+      "title": "Evaluación debilitada",
+      "text": "El estudiante aprueba con un trabajo cuya autoría no está clara. Otros estudiantes se enteran de la situación y se preguntan si las reglas valen para todos.",
+      "closingComment": "Se evitó el conflicto, pero se resignó la validez de la evaluación. Conviene definir qué se espera ante el uso de IA y cómo se verifica la autoría de un trabajo. Esa definición no debería quedar solo en cada cátedra: un marco regulatorio institucional sobre el buen uso de la IA daría reglas iguales para todos los estudiantes.",
+      "visualType": "image",
+      "visualContent": "img/f3_debilitada.jpg",
+      "visualPrompt": "Resolución que evita el conflicto y debilita la evaluación",
+      "visualAlt": "Docente registrando una nota en un aula casi vacía, mientras un grupo de estudiantes conversa con dudas al fondo."
+    },
+    {
+      "id": "F4",
+      "type": "final",
+      "title": "Respaldo institucional",
+      "text": "La instancia institucional analiza el caso y define cómo proceder. El trámite lleva tiempo, pero la decisión queda respaldada y no recae solo en vos.",
+      "closingComment": "Apoyarte en el procedimiento institucional protege el debido proceso y evita decidir en soledad. El costo es la demora y el riesgo de que el estudiante sienta que se escaló un conflicto que podía conversarse. Para que esta vía funcione bien, la institución necesita contar con un marco regulatorio institucional claro sobre el buen uso de la IA, que defina qué se espera de estudiantes y docentes y cómo se tratan estos casos.",
+      "visualType": "image",
+      "visualContent": "img/f4_institucional.jpg",
+      "visualPrompt": "Resolución institucional con respaldo formal",
+      "visualAlt": "Cuatro personas revisando juntas un expediente en una sala de reuniones."
+    }
+  ],
+  "options": [
+    {
+      "id": "N1-A",
+      "from": "N1",
+      "label": "A",
+      "text": "Paso la entrega por un detector de IA",
+      "to": "N2",
+      "effects": "Validez +1",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Cargás el trabajo en una herramienta de detección y esperás el informe."
+    },
+    {
+      "id": "N1-B",
+      "from": "N1",
+      "label": "B",
+      "text": "Comparo la entrega con los trabajos anteriores del estudiante",
+      "to": "N3",
+      "effects": "Validez +1; Evidencia = si",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Releés las dos entregas anteriores del estudiante y revisás las citas del trabajo."
+    },
+    {
+      "id": "N1-C",
+      "from": "N1",
+      "label": "C",
+      "text": "Hago las dos cosas: paso la entrega por un detector y la comparo con los trabajos anteriores",
+      "to": "N5",
+      "effects": "Validez +2; Evidencia = si",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Cargás el trabajo en la herramienta de detección, releés las dos entregas anteriores del estudiante y revisás las citas."
+    },
+    {
+      "id": "N2-A",
+      "from": "N2",
+      "label": "A",
+      "text": "Le escribo que un detector indica que usó IA y le pido explicaciones",
+      "to": "N4",
+      "effects": "Vinculo -2; Validez +2",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "El estudiante responde que escribió el trabajo solo y que se siente acusado sin pruebas."
+    },
+    {
+      "id": "N2-B",
+      "from": "N2",
+      "label": "B",
+      "text": "Lo cito para conversar sobre cómo elaboró el trabajo",
+      "to": "N4",
+      "effects": "Vinculo +2; Evidencia = si",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "El estudiante acepta la reunión. Al pedirle que cuente cómo organizó el trabajo y qué fuentes consultó, varias de sus respuestas son vagas, no puede mostrar borradores y no logra ubicar dos de las citas del trabajo."
+    },
+    {
+      "id": "N3-A",
+      "from": "N3",
+      "label": "A",
+      "text": "Le pido que defienda oralmente el trabajo",
+      "to": "N4",
+      "effects": "Vinculo -1; Validez +2",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "El estudiante acepta, pero se lo nota tenso. Le pedís que explique las decisiones del trabajo y le cuesta desarrollar varias respuestas."
+    },
+    {
+      "id": "N3-B",
+      "from": "N3",
+      "label": "B",
+      "text": "Le muestro lo que encontré y le pregunto cómo trabajó",
+      "to": "N4",
+      "effects": "Vinculo +1; Validez +1",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "El estudiante reconoce que usó una herramienta de IA para redactar partes del trabajo. Dice que las ideas eran suyas y que no sabía que no estaba permitido."
+    },
+    {
+      "id": "N5-A",
+      "from": "N5",
+      "label": "A",
+      "text": "Le muestro lo que encontré en la comparación y en las citas, y le pregunto cómo trabajó",
+      "to": "N4",
+      "effects": "Vinculo +1; Validez +1",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Le mostrás las diferencias de estilo y las dos citas que no pudiste ubicar, y mencionás el informe del detector solo como una alerta inicial. El estudiante reconoce que usó una herramienta de IA para redactar partes del trabajo. Dice que las ideas eran suyas y que no sabía que no estaba permitido."
+    },
+    {
+      "id": "N5-B",
+      "from": "N5",
+      "label": "B",
+      "text": "Le planteo el porcentaje del detector como prueba de que usó IA y le pido explicaciones",
+      "to": "N4",
+      "effects": "Vinculo -2; Validez +1",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "El estudiante responde que escribió el trabajo solo y cuestiona a la herramienta, que no explica en qué se basa. Tu planteo pierde fuerza, aunque tenías otros hallazgos para sostenerlo."
+    },
+    {
+      "id": "N5-C",
+      "from": "N5",
+      "label": "C",
+      "text": "Lo cito para que cuente cómo elaboró el trabajo y le pido que defienda oralmente algunas partes",
+      "to": "N4",
+      "effects": "Vinculo +1; Validez +2",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "El estudiante acepta la reunión. Le pedís que cuente cómo organizó el trabajo, qué fuentes consultó y que explique algunas decisiones. Varias respuestas son vagas y no logra ubicar las dos citas."
+    },
+    {
+      "id": "N4-A",
+      "from": "N4",
+      "label": "A",
+      "text": "Le pido una reentrega y le aclaro qué usos de IA son aceptables",
+      "to": "F1",
+      "effects": "Vinculo +1; Validez +1",
+      "appearCondition": "",
+      "targetCondition": "Va a F1 si Vinculo >= 5; si no, va a F2",
+      "immediateConsequence": "Acordás una nueva fecha de entrega."
+    },
+    {
+      "id": "N4-B",
+      "from": "N4",
+      "label": "B",
+      "text": "Aplico una consecuencia formal por la entrega",
+      "to": "F2",
+      "effects": "Vinculo -2; Validez +2",
+      "appearCondition": "La opción aparece solo si Evidencia = si",
+      "targetCondition": "",
+      "immediateConsequence": "Dejás constancia escrita de la situación y de las pruebas que tenés, y le comunicás la decisión al estudiante."
+    },
+    {
+      "id": "N4-C",
+      "from": "N4",
+      "label": "C",
+      "text": "Apruebo el trabajo sin más",
+      "to": "F3",
+      "effects": "Vinculo +1; Validez -2",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Registrás la nota tal como fue entregado y no volvés sobre el tema."
+    },
+    {
+      "id": "N4-D",
+      "from": "N4",
+      "label": "D",
+      "text": "Elevo el caso a la instancia institucional que corresponda",
+      "to": "F4",
+      "effects": "Validez +1",
+      "appearCondition": "",
+      "targetCondition": "",
+      "immediateConsequence": "Presentás el caso con la entrega y un registro de lo que hiciste hasta ahora."
+    }
+  ]
+};
+
+let state = {
+  registered: !DATOS_SIMULADOR.requireLogin,
+  studentName: '',
+  studentId: '',
+  submitted: false,
+  currentNodeId: DATOS_SIMULADOR.nodes[0].id,
+  vars: {},
+  history: [],
+  pendingConsequence: null
+};
+
+function initVars() {
+  const v = {};
+  DATOS_SIMULADOR.variables.forEach(item => {
+    if (item.type === 'number') {
+      v[item.name] = Number(item.initial);
+    } else {
+      const s = String(item.initial ?? 'no').toLowerCase().trim();
+      v[item.name] = (s === 'si' || s === 'sí' || s === 'true') ? 'si' : s;
+    }
+  });
+  return v;
+}
+
+function findVarName(raw) {
+  const clean = String(raw || '').trim().toLowerCase();
+  const found = DATOS_SIMULADOR.variables.find(v => v.name.toLowerCase() === clean);
+  return found ? found.name : null;
+}
+
+function applyEffects(vars, effectsStr) {
+  const next = Object.assign({}, vars);
+  if (!effectsStr || effectsStr.trim() === '—' || effectsStr.trim() === '-') return next;
+  effectsStr.split(/[;,]/).map(s => s.trim()).filter(Boolean).forEach(part => {
+    const assign = part.match(/^([a-zA-ZáéíóúÁÉÍÓÚñÑ0-9_]+)\s*=\s*(.+)$/);
+    if (assign) {
+      const vn = findVarName(assign[1]);
+      const val = assign[2].trim().toLowerCase();
+      if (vn) next[vn] = (val === 'si' || val === 'sí' || val === 'true') ? 'si' : val;
+      return;
+    }
+    const delta = part.match(/^([a-zA-ZáéíóúÁÉÍÓÚñÑ0-9_]+)\s*([+\-−])\s*(\d+(\.\d+)?)$/);
+    if (delta) {
+      const vn = findVarName(delta[1]);
+      const sign = delta[2] === '+' ? 1 : -1;
+      const num = parseFloat(delta[3]);
+      if (vn && typeof next[vn] === 'number') {
+        next[vn] = Math.max(0, Math.min(10, next[vn] + sign * num));
+      }
+    }
+  });
+  return next;
+}
+
+function evalCondition(vars, expr) {
+  if (!expr || !expr.trim()) return true;
+  const clean = expr.trim().replace(/^(la opción aparece solo si|la opcion aparece solo si|aparece solo si|solo si)\s+/i, '').trim();
+  const m = clean.match(/^([a-zA-ZáéíóúÁÉÍÓÚñÑ0-9_]+)\s*(>=|<=|≥|≤|=|>|<|mayor o igual que|menor o igual que|menor que|mayor que)\s*(.+)$/i);
+  if (!m) return true;
+  const vn = findVarName(m[1]);
+  if (!vn) return true;
+  const op = m[2].toLowerCase();
+  const rhs = m[3].trim().toLowerCase().replace(/\.$/, '');
+  const cur = vars[vn];
+  if (typeof cur === 'number') {
+    const n = parseFloat(rhs);
+    if (op === '>=' || op === '≥' || op === 'mayor o igual que') return cur >= n;
+    if (op === '<=' || op === '≤' || op === 'menor o igual que') return cur <= n;
+    if (op === '>' || op === 'mayor que') return cur > n;
+    if (op === '<' || op === 'menor que') return cur < n;
+    if (op === '=') return cur === n;
+  } else {
+    const cNorm = (cur === 'si' || cur === 'sí') ? 'si' : String(cur).toLowerCase();
+    const rNorm = (rhs === 'si' || rhs === 'sí') ? 'si' : rhs;
+    if (op === '=') return cNorm === rNorm;
+  }
+  return true;
+}
+
+function resolveDest(opt, varsAfter) {
+  if (opt.targetCondition) {
+    const bm = opt.targetCondition.match(/va a\s+([A-Za-z0-9_]+)\s+si\s+([^;]+);\s*si\s*no,?\s*(?:va a\s*)?([A-Za-z0-9_]+)/i);
+    if (bm) return evalCondition(varsAfter, bm[2]) ? bm[1].trim() : bm[3].trim();
+  }
+  return String(opt.to || '').split(/\s+o\s+/)[0].trim();
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+}
+
+function beginWithStudent() {
+  const n = document.getElementById('st-name').value.trim();
+  const id = document.getElementById('st-id').value.trim();
+  const err = document.getElementById('st-err');
+  if (!n) {
+    err.style.display = 'block';
+    err.textContent = 'Por favor ingresá tu Nombre y Apellido para iniciar.';
+    return;
+  }
+  state.studentName = n;
+  state.studentId = id;
+  state.registered = true;
+  render();
+}
+
+async function sendResultToSheet() {
+  const buttons = Array.from(document.querySelectorAll('.submit-sheet-btn'));
+  if (!buttons.length || state.submitted) return;
+  buttons.forEach(btn => {
+    btn.disabled = true;
+    btn.textContent = 'Enviando recorrido al docente...';
+  });
+
+  const node = DATOS_SIMULADOR.nodes.find(n => n.id === state.currentNodeId);
+  const routeCode = state.history.map(h => h.optionId).concat([node ? node.id : '']).join(', ');
+  const varsSummary = DATOS_SIMULADOR.variables.map(v => v.name + ': ' + state.vars[v.name]).join(' | ');
+  const stepsSummary = state.history.map((h, i) => (i+1) + '. ' + h.optionId + ' (' + h.optionText + ')').join(' -> ');
+
+  const payload = {
+    studentName: state.studentName || 'Sin nombre',
+    studentId: state.studentId || '-',
+    simTitle: DATOS_SIMULADOR.meta.title,
+    finalNode: node ? (node.id + ' - ' + node.title) : '',
+    routeCode: routeCode,
+    finalVars: varsSummary,
+    stepsDetail: stepsSummary
+  };
+
+  if (DATOS_SIMULADOR.sheetsWebhookUrl) {
+    try {
+      await fetch(DATOS_SIMULADOR.sheetsWebhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      state.submitted = true;
+      buttons.forEach(btn => { btn.textContent = '✓ Recorrido enviado al docente'; });
+    } catch (e) {
+      buttons.forEach(btn => { btn.disabled = false; btn.textContent = 'Reintentar envío al docente'; });
+    }
+  } else {
+    state.submitted = true;
+    buttons.forEach(btn => { btn.textContent = '✓ Finalización confirmada (copiá tu código abajo)'; });
+  }
+}
+
+var currentSpeech = '';
+function speechAvailable() { return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'; }
+function speechClean(t) {
+  return String(t).replace(/(\d)\s*%/g, '$1 por ciento').replace(/\bIA\b/g, 'inteligencia artificial');
+}
+function stopSpeech() { if (speechAvailable()) window.speechSynthesis.cancel(); }
+function speakCurrent() {
+  if (!speechAvailable() || !currentSpeech) return;
+  stopSpeech();
+  var u = new SpeechSynthesisUtterance(speechClean(currentSpeech));
+  u.lang = 'es-AR';
+  var voices = window.speechSynthesis.getVoices();
+  var v = voices.find(function (x) { return /^es[-_]AR/i.test(x.lang); }) || voices.find(function (x) { return /^es/i.test(x.lang); });
+  if (v) u.voice = v;
+  u.rate = 0.95;
+  window.speechSynthesis.speak(u);
+}
+function voiceBar() {
+  if (!speechAvailable()) return '';
+  return '<div class="voice-bar"><button class="voice-btn" onclick="speakCurrent()">🔊 Escuchar</button>' +
+         '<button class="voice-btn" onclick="stopSpeech()">⏹ Detener</button></div>';
+}
+
+function render() {
+  stopSpeech();
+  document.getElementById('sim-title').textContent = DATOS_SIMULADOR.meta.title;
+  document.getElementById('sim-role').textContent = 'Rol: ' + DATOS_SIMULADOR.meta.role + (state.studentName ? ' · Alumno/a: ' + state.studentName : '');
+  const screen = document.getElementById('sim-screen');
+
+  if (!state.registered) {
+    screen.innerHTML = '<div class="content">' +
+      '<span class="badge badge-decision">Registro de Estudiante</span>' +
+      '<h2>' + escapeHtml(DATOS_SIMULADOR.meta.title) + '</h2>' +
+      '<p style="color:var(--muted);margin-bottom:10px;">Ingresá tus datos antes de comenzar. Al finalizar el caso, tu recorrido quedará registrado para el docente.</p>' +
+      '<div id="st-err" class="msg-banner"></div>' +
+      '<div class="login-box">' +
+      '<label class="field-label">Nombre y Apellido *</label>' +
+      '<input type="text" id="st-name" class="field-input" placeholder="Ej: Juan Pérez" value="' + escapeHtml(state.studentName) + '">' +
+      '<label class="field-label">Legajo / DNI (Opcional)</label>' +
+      '<input type="text" id="st-id" class="field-input" style="margin-bottom:0;" placeholder="Ej: 40123456" value="' + escapeHtml(state.studentId) + '">' +
+      '</div>' +
+      '<button class="option-btn" onclick="beginWithStudent()"><span>Comenzar simulación →</span></button>' +
+      '</div>';
+    return;
+  }
+
+  const node = DATOS_SIMULADOR.nodes.find(n => n.id === state.currentNodeId);
+  if (!node) return;
+
+  let visual = '';
+  if (node.visualType === 'svg' && node.visualContent) {
+    visual = '<div class="visual-box">' + node.visualContent + '</div>';
+  } else if (node.visualType === 'image' && node.visualContent) {
+    visual = '<div class="visual-box"><img src="' + node.visualContent + '" alt="' + escapeHtml(node.visualAlt || '') + '" onerror="this.parentNode.style.display=\'none\'"></div>';
+  }
+
+  if (state.pendingConsequence) {
+    currentSpeech = 'Consecuencia inmediata. ' + state.pendingConsequence.text;
+    screen.innerHTML = visual + '<div class="content">' +
+      '<span class="badge badge-decision">Consecuencia inmediata</span>' + voiceBar() +
+      '<p class="situation-text">' + escapeHtml(state.pendingConsequence.text) + '</p>' +
+      '<button class="option-btn" onclick="continueStep()"><span>Continuar →</span></button>' +
+      '</div>';
+    return;
+  }
+
+  if (node.type === 'final') {
+    const code = state.history.map(h => h.optionId).concat([node.id]).join(', ');
+    const varsHtml = DATOS_SIMULADOR.variables.map(v => {
+      const val = state.vars[v.name];
+      if (v.type === 'number') {
+        const pct = Math.round((Number(val)/10)*100);
+        return '<div class="var-card"><div><strong>' + escapeHtml(v.name) + ':</strong> ' + val + ' / 10</div>' +
+               '<div class="bar-bg"><div class="bar-fill" style="width:' + pct + '%"></div></div></div>';
+      }
+      return '<div class="var-card"><strong>' + escapeHtml(v.name) + ':</strong> ' + escapeHtml(val) + '</div>';
+    }).join('');
+
+    const histHtml = state.history.map((h, i) =>
+      '<div class="step-item"><strong>Paso ' + (i+1) + ' (' + escapeHtml(h.optionId) + '):</strong> ' +
+      escapeHtml(h.nodeText) + '<br><em>Elegiste: ' + escapeHtml(h.optionText) + '</em></div>'
+    ).join('');
+
+    const submitBox = '<div class="submit-sheet-box">' +
+      '<div style="font-size:13px;text-transform:uppercase;letter-spacing:0.05em;opacity:0.9;">Confirmación de finalización</div>' +
+      '<div style="font-size:20px;font-weight:800;margin:4px 0;">Registrar mi recorrido para el docente</div>' +
+      '<div style="font-size:15px;opacity:0.95;">Estudiante: <strong>' + escapeHtml(state.studentName || 'Registrado') + '</strong> · Código: <strong>' + escapeHtml(code) + '</strong></div>' +
+      '<button id="btn-sheet-submit" class="submit-sheet-btn" onclick="sendResultToSheet()" ' + (state.submitted ? 'disabled' : '') + '>' +
+      (state.submitted ? '✓ Recorrido registrado correctamente en la planilla docente' : '✓ Finalizar y Enviar mi Recorrido al Docente') +
+      '</button></div>';
+
+    currentSpeech = 'Final. ' + node.title + '. ' + node.text + ' Comentario de cierre. ' + node.closingComment;
+    screen.innerHTML = visual + '<div class="content">' +
+      '<span class="badge badge-final">Final · ' + escapeHtml(node.id) + '</span>' + voiceBar() +
+      '<h2>' + escapeHtml(node.title) + '</h2>' +
+      '<p class="situation-text">' + escapeHtml(node.text) + '</p>' +
+      '<div class="closing-box"><strong>Comentario de cierre:</strong><br>' + escapeHtml(node.closingComment) + '</div>' +
+      '<h3>Valores finales de las variables</h3><div class="vars-grid">' + varsHtml + '</div>' +
+      '<h3>Recorrido completo</h3>' + histHtml +
+      submitBox +
+      '<div class="code-box"><div><small style="color:#A8A09A;display:block;">CÓDIGO DE RECORRIDO</small><strong id="route-code">' + escapeHtml(code) + '</strong></div>' +
+      '<button class="secondary-btn" onclick="copyCode()">Copiar código</button></div>' +
+      '<button class="option-btn" onclick="restartSim()"><span>Volver a empezar</span></button>' +
+      '</div>';
+    return;
+  }
+
+  const opts = DATOS_SIMULADOR.options.filter(o => o.from === node.id && (!o.appearCondition || evalCondition(state.vars, o.appearCondition)));
+  const optsHtml = opts.map(o =>
+    '<button class="option-btn" onclick="chooseOption(\'' + o.id + '\')">' +
+    '<span class="opt-letter">' + escapeHtml(o.label) + '</span>' +
+    '<span>' + escapeHtml(o.text) + '</span></button>'
+  ).join('');
+
+  currentSpeech = node.text + ' Opciones. ' + opts.map(function (o) { return 'Opción ' + o.label + '. ' + o.text + '.'; }).join(' ');
+  screen.innerHTML = visual + '<div class="content">' +
+    '<span class="badge badge-decision">Situación · ' + escapeHtml(node.id) + '</span>' + voiceBar() +
+    '<p class="situation-text">' + escapeHtml(node.text) + '</p>' +
+    '<div class="options-list">' + optsHtml + '</div></div>';
+}
+
+function chooseOption(optId) {
+  const opt = DATOS_SIMULADOR.options.find(o => o.id === optId);
+  const node = DATOS_SIMULADOR.nodes.find(n => n.id === state.currentNodeId);
+  if (!opt || !node) return;
+  state.vars = applyEffects(state.vars, opt.effects);
+  const nextId = resolveDest(opt, state.vars);
+  state.history.push({ nodeId: node.id, nodeText: node.text, optionId: opt.id, optionText: opt.text });
+  if (opt.immediateConsequence && opt.immediateConsequence.trim() !== '—') {
+    state.pendingConsequence = { text: opt.immediateConsequence, nextNodeId: nextId };
+  } else {
+    state.currentNodeId = nextId;
+  }
+  render();
+}
+
+function continueStep() {
+  if (state.pendingConsequence) {
+    state.currentNodeId = state.pendingConsequence.nextNodeId;
+    state.pendingConsequence = null;
+    render();
+  }
+}
+
+function copyCode() {
+  const code = document.getElementById('route-code').textContent;
+  const t = document.createElement('textarea');
+  t.value = code;
+  document.body.appendChild(t);
+  t.select();
+  document.execCommand('copy');
+  document.body.removeChild(t);
+}
+
+function restartSim() {
+  state = {
+    registered: state.studentName ? true : (!DATOS_SIMULADOR.requireLogin),
+    studentName: state.studentName,
+    studentId: state.studentId,
+    submitted: false,
+    currentNodeId: DATOS_SIMULADOR.nodes[0].id,
+    vars: initVars(),
+    history: [],
+    pendingConsequence: null
+  };
+  render();
+}
+
+state.vars = initVars();
+render();
+</script>
+</body>
+</html>
